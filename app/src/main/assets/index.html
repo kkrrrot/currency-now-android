@@ -1,0 +1,1451 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>환율 NOW</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --fill-hover: #E7E9ED;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --accent: #2563EB;
+  --accent-soft: rgb(37 99 235 / .12);
+  --green: #16A34A;
+  --amber: #D97706;
+  --red: #DC2626;
+  --shadow: 0 10px 30px rgb(0 0 0 / .16);
+  --radius-card: 20px;
+  --radius-part: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .07);
+    --fill-hover: rgb(255 255 255 / .12);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --accent: #60A5FA;
+    --accent-soft: rgb(96 165 250 / .18);
+    --shadow: 0 12px 32px rgb(0 0 0 / .45);
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground: #101114;
+  --card: #1B1D22;
+  --fill: rgb(255 255 255 / .07);
+  --fill-hover: rgb(255 255 255 / .12);
+  --text: #F4F5F7;
+  --quiet: #B6BAC4;
+  --faint: #7E8490;
+  --key: #F4F5F7;
+  --on-key: #111214;
+  --accent: #60A5FA;
+  --accent-soft: rgb(96 165 250 / .18);
+  --shadow: 0 12px 32px rgb(0 0 0 / .45);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  gap: 10px;
+}
+
+.glyph {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--green);
+  flex-shrink: 0;
+}
+.status-dot.offline { background: var(--amber); }
+.status-dot.fallback { background: var(--red); }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.icon-btn:active { transform: scale(.94); }
+.icon-btn.spinning .glyph {
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Segmented Tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--card);
+  padding: 4px;
+  border-radius: 14px;
+  gap: 4px;
+}
+
+.tab-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.tab-btn.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.tab-btn:active { transform: scale(.97); }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Currency Rows */
+.cur-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cur-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 60px;
+  border-radius: 14px;
+  background: var(--fill);
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.cur-row:active { transform: scale(.985); }
+.cur-row.active {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cur-flag {
+  font-size: 24px;
+  line-height: 1;
+  width: 32px;
+  text-align: center;
+}
+
+.cur-meta {
+  min-width: 0;
+}
+
+.cur-code-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cur-code {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--amber);
+  background: rgb(217 119 6 / .14);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.cur-name {
+  font-size: 12px;
+  color: var(--quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.cur-right {
+  text-align: right;
+  min-width: 0;
+}
+
+.cur-val {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.cur-unit {
+  font-size: 11px;
+  color: var(--quiet);
+  margin-top: 2px;
+}
+
+.expr-line {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: right;
+  min-height: 16px;
+}
+
+.list-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.soft-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: var(--radius-part);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.soft-btn:active { transform: scale(.97); }
+.soft-btn.primary {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+/* Travel Mode */
+.travel-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.travel-card {
+  background: var(--fill);
+  border-radius: 16px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.travel-card:active { transform: scale(.985); }
+.travel-card.active {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.travel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.travel-cur-pick {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.travel-amount {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-align: right;
+  margin-top: 8px;
+  word-break: break-all;
+}
+
+.swap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.swap-rate {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.ref-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.ref-pill {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+.ref-pill span:first-child { color: var(--quiet); }
+.ref-pill span:last-child { font-weight: 700; }
+
+/* Tip Calculator */
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--quiet);
+  margin-bottom: 4px;
+}
+
+.tip-input-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.text-input {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  min-height: 48px;
+  border-radius: var(--radius-part);
+  padding: 0 14px;
+  width: 100%;
+  outline: none;
+}
+.text-input:focus {
+  box-shadow: 0 0 0 2px var(--key);
+}
+
+.chip-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.chip {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.chip:active { transform: scale(.96); }
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--fill);
+  border-radius: var(--radius-part);
+  padding: 4px;
+}
+.stepper-btn {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  width: 44px;
+  height: 40px;
+  border-radius: 9px;
+  font-size: 20px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.stepper-val {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.result-box {
+  background: var(--fill);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.result-row .lbl { font-size: 13px; color: var(--quiet); }
+.result-row .val { font-size: 16px; font-weight: 700; }
+.result-row.big .val { font-size: 24px; }
+.result-row .sub { font-size: 12px; color: var(--quiet); text-align: right; }
+
+/* Keypad */
+.keypad {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: auto;
+}
+
+.key-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  min-height: 50px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+}
+.key-btn:active { transform: scale(.94); }
+.key-btn.op {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 22px;
+}
+.key-btn.clear {
+  color: var(--red);
+}
+.key-btn.eq {
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 22px;
+}
+
+/* Sheets / Modals */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .42);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 100;
+  padding: 12px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.backdrop.open { display: flex; }
+
+.sheet {
+  width: 100%;
+  max-width: 540px;
+  max-height: 82dvh;
+  background: var(--card);
+  border-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.sheet-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.pick-row {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-row:active, .pick-row:hover {
+  background: var(--fill);
+}
+.pick-row .flag { font-size: 22px; width: 28px; text-align: center; }
+.pick-row .name { font-size: 14px; font-weight: 600; }
+.pick-row .sub { font-size: 12px; color: var(--quiet); }
+.pick-row .rate { font-size: 13px; color: var(--quiet); }
+
+.custom-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
+  background: var(--fill);
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+.custom-input {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 40px;
+  border-radius: 10px;
+  padding: 0 10px;
+  width: 100%;
+  text-align: right;
+  outline: none;
+}
+.custom-input:focus { box-shadow: 0 0 0 2px var(--accent); }
+
+.hidden { display: none !important; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+  z-index: 200;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="glyph-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="glyph-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="glyph-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="glyph-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="glyph-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="glyph-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+</svg>
+<div class="app">
+  <!-- Header -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-title">환율 NOW</div>
+      <div class="brand-sub">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">환율 불러오는 중...</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="refreshBtn" aria-label="환율 새로고침" title="환율 새로고침">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+      </button>
+      <button class="icon-btn" id="themeBtn" aria-label="라이트/다크 전환" title="라이트/다크 전환">
+        <svg class="glyph" id="themeIcon" aria-hidden="true"><use href="#glyph-moon"></use></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mode Tabs -->
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="multi">환율 모드</button>
+    <button class="tab-btn" data-tab="travel">여행 모드</button>
+    <button class="tab-btn" data-tab="tip">팁 계산</button>
+  </div>
+
+  <!-- Multi-Currency Mode -->
+  <div class="scroll-body" id="viewMulti">
+    <div class="card">
+      <div class="expr-line" id="multiExpr"></div>
+      <div class="cur-list" id="curList"></div>
+      <div class="list-actions">
+        <button class="soft-btn" id="addCurBtn">
+          <svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+          통화 추가
+        </button>
+        <button class="soft-btn" id="customRateBtn">
+          <svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-settings"></use></svg>
+          직접 환율
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Travel 1:1 Mode -->
+  <div class="scroll-body hidden" id="viewTravel">
+    <div class="card travel-box">
+      <div class="expr-line" id="travelExpr"></div>
+      <div class="travel-card active" id="travelFromCard">
+        <div class="travel-head">
+          <button class="travel-cur-pick" id="travelFromPick"></button>
+          <span class="cur-unit" id="travelFromName"></span>
+        </div>
+        <div class="travel-amount" id="travelFromVal">0</div>
+      </div>
+
+      <div class="swap-row">
+        <span class="swap-rate" id="travelRateText"></span>
+        <button class="soft-btn" id="swapTravelBtn" style="min-height:36px;padding:0 12px;border-radius:999px;">
+          <svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-repeat"></use></svg>
+          바꾸기
+        </button>
+      </div>
+
+      <div class="travel-card" id="travelToCard">
+        <div class="travel-head">
+          <button class="travel-cur-pick" id="travelToPick"></button>
+          <span class="cur-unit" id="travelToName"></span>
+        </div>
+        <div class="travel-amount" id="travelToVal">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field-label">자주 쓰는 금액표</div>
+      <div class="ref-grid" id="travelRefGrid"></div>
+    </div>
+  </div>
+
+  <!-- Tip Calculator Mode -->
+  <div class="scroll-body hidden" id="viewTip">
+    <div class="card" style="gap:12px;">
+      <div>
+        <div class="field-label">결제 금액</div>
+        <div class="tip-input-row">
+          <button class="travel-cur-pick" id="tipCurPick" style="min-height:48px;"></button>
+          <input class="text-input" id="tipBillInput" type="number" inputmode="decimal" placeholder="0" value="100">
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">팁 비율</div>
+        <div class="chip-row" id="tipChips">
+          <button class="chip" data-tip="0">0%</button>
+          <button class="chip" data-tip="10">10%</button>
+          <button class="chip active" data-tip="15">15%</button>
+          <button class="chip" data-tip="18">18%</button>
+          <button class="chip" data-tip="20">20%</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">직접 입력 (%)</div>
+        <input class="text-input" id="tipCustomInput" type="number" inputmode="decimal" placeholder="예: 12.5" style="min-height:44px;font-size:16px;">
+      </div>
+
+      <div>
+        <div class="field-label">인원수</div>
+        <div class="stepper">
+          <button class="stepper-btn" id="tipPeopleMinus">−</button>
+          <span class="stepper-val" id="tipPeopleVal">1명</span>
+          <button class="stepper-btn" id="tipPeoplePlus">+</button>
+        </div>
+      </div>
+
+      <div class="result-box" id="tipResults"></div>
+    </div>
+  </div>
+
+  <!-- Built-in Calculator Keypad (Multi & Travel modes) -->
+  <div class="keypad" id="keypad">
+    <button class="key-btn clear" data-k="C">C</button>
+    <button class="key-btn op" data-k="/">÷</button>
+    <button class="key-btn op" data-k="*">×</button>
+    <button class="key-btn" data-k="BS" aria-label="지우기">⌫</button>
+
+    <button class="key-btn" data-k="7">7</button>
+    <button class="key-btn" data-k="8">8</button>
+    <button class="key-btn" data-k="9">9</button>
+    <button class="key-btn op" data-k="-">−</button>
+
+    <button class="key-btn" data-k="4">4</button>
+    <button class="key-btn" data-k="5">5</button>
+    <button class="key-btn" data-k="6">6</button>
+    <button class="key-btn op" data-k="+">+</button>
+
+    <button class="key-btn" data-k="1">1</button>
+    <button class="key-btn" data-k="2">2</button>
+    <button class="key-btn" data-k="3">3</button>
+    <button class="key-btn eq" data-k="=" style="grid-row:span 2;">=</button>
+
+    <button class="key-btn" data-k="00">00</button>
+    <button class="key-btn" data-k="0">0</button>
+    <button class="key-btn" data-k=".">.</button>
+  </div>
+</div>
+
+<!-- Currency Picker Modal -->
+<div class="backdrop" id="pickerModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="pickerTitle">통화 선택</div>
+      <button class="icon-btn" id="pickerClose" style="background:var(--fill);">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <input class="text-input" id="pickerSearch" type="text" placeholder="통화 코드, 나라, 이름 검색 (예: JPY, 엔, 비트코인)" style="min-height:44px;font-size:15px;font-weight:500;">
+    <div class="sheet-list" id="pickerList"></div>
+  </div>
+</div>
+
+<!-- Custom Rate Modal -->
+<div class="backdrop" id="customModal">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="sheet-title">직접 환율 설정 (1달러 기준)</div>
+      <button class="icon-btn" id="customClose" style="background:var(--fill);">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="cur-unit" style="margin-top:-6px;">환전 우대나 거래용 맞춤 환율을 직접 입력하면 모든 계산에 바로 반영돼요. 비워 두면 실시간 환율을 써요.</div>
+    <div class="sheet-list" id="customList"></div>
+    <div class="list-actions">
+      <button class="soft-btn" id="customResetBtn">모두 기본값</button>
+      <button class="soft-btn primary" id="customSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const META = {
+    KRW: ["🇰🇷", "대한민국 원"], USD: ["🇺🇸", "미국 달러"], JPY: ["🇯🇵", "일본 엔"],
+    CNY: ["🇨🇳", "중국 위안"], EUR: ["🇪🇺", "유로"], GBP: ["🇬🇧", "영국 파운드"],
+    HKD: ["🇭🇰", "홍콩 달러"], TWD: ["🇹🇼", "대만 달러"], SGD: ["🇸🇬", "싱가포르 달러"],
+    THB: ["🇹🇭", "태국 바트"], VND: ["🇻🇳", "베트남 동"], PHP: ["🇵🇭", "필리핀 페소"],
+    MYR: ["🇲🇾", "말레이시아 링깃"], IDR: ["🇮🇩", "인도네시아 루피아"], AUD: ["🇦🇺", "호주 달러"],
+    NZD: ["🇳🇿", "뉴질랜드 달러"], CAD: ["🇨🇦", "캐나다 달러"], CHF: ["🇨🇭", "스위스 프랑"],
+    SEK: ["🇸🇪", "스웨덴 크로나"], NOK: ["🇳🇴", "노르웨이 크로네"], DKK: ["🇩🇰", "덴마크 크로네"],
+    CZK: ["🇨🇿", "체코 코루나"], PLN: ["🇵🇱", "폴란드 즈워티"], HUF: ["🇭🇺", "헝가리 포린트"],
+    TRY: ["🇹🇷", "튀르키예 리라"], RUB: ["🇷🇺", "러시아 루블"], AED: ["🇦🇪", "UAE 디르함"],
+    SAR: ["🇸🇦", "사우디 리얄"], INR: ["🇮🇳", "인도 루피"], MXN: ["🇲🇽", "멕시코 페소"],
+    BRL: ["🇧🇷", "브라질 헤알"], ZAR: ["🇿🇦", "남아공 랜드"], EGP: ["🇪🇬", "이집트 파운드"],
+    MOP: ["🇲🇴", "마카오 파타카"], KZT: ["🇰🇿", "카자흐스탄 텡게"], MNT: ["🇲🇳", "몽골 투그릭"],
+    BTC: ["₿", "비트코인 (참고)"], ETH: ["Ξ", "이더리움 (참고)"],
+    XAU: ["🥇", "금 1온스 (참고)"], XAG: ["🥈", "은 1온스 (참고)"]
+  };
+
+  const DEFAULT_RATES = {
+    USD: 1, KRW: 1334.69, JPY: 149.5, EUR: 0.91, CNY: 7.12,
+    GBP: 0.78, HKD: 7.78, TWD: 31.8, THB: 34.2, VND: 24850,
+    SGD: 1.32, AUD: 1.52, CAD: 1.38, CHF: 0.87
+  };
+
+  const getStore = (k, fallback) => {
+    try {
+      const v = localStorage.getItem(k);
+      return v === null ? fallback : JSON.parse(v);
+    } catch { return fallback; }
+  };
+  const setStore = (k, v) => {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+  };
+
+  // Load initial data from backend injection or local offline cache
+  const initial = window.initialData && window.initialData.rates ? window.initialData : null;
+  const cached = getStore("fx_cache", null);
+  let fxData = initial || cached || { rates: DEFAULT_RATES, updated_utc: "", source: "fallback", is_fallback: true };
+  if (initial && !initial.is_fallback) {
+    setStore("fx_cache", initial);
+  }
+
+  // Persisted UI state (each in its own key)
+  let theme = getStore("fx_theme", null);
+  let activeTab = getStore("fx_tab", "multi");
+  let curList = getStore("fx_list", ["KRW", "USD", "JPY", "CNY", "EUR"]);
+  let baseCur = getStore("fx_base", "USD");
+  let travelFrom = getStore("fx_travel_from", "USD");
+  let travelTo = getStore("fx_travel_to", "KRW");
+  let travelSide = "from";
+  let tipCur = getStore("fx_tip_cur", "USD");
+  let tipPct = 15;
+  let tipPeople = 1;
+  let customRates = getStore("fx_custom_rates", {});
+
+  // Calculator expression state
+  let expr = "100";
+  let justEvaluated = false;
+
+  // Picker modal callback
+  let pickerMode = null; // 'add' | 'travelFrom' | 'travelTo' | 'tipCur' | 'replace'
+  let replaceIdx = -1;
+
+  const $ = (id) => document.getElementById(id);
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  function applyTheme() {
+    if (theme === "dark" || theme === "light") {
+      document.documentElement.setAttribute("data-theme", theme);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    const isDark = theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    $("themeIcon").innerHTML = `<use href="#glyph-${isDark ? "sun" : "moon"}"></use>`;
+  }
+
+  function getMeta(code) {
+    return META[code] || ["🌐", code];
+  }
+
+  function getRate(code) {
+    if (code === "USD") return 1;
+    if (customRates && customRates[code] > 0) return Number(customRates[code]);
+    return Number((fxData.rates && fxData.rates[code]) || 0);
+  }
+
+  function convert(amount, from, to) {
+    const rFrom = getRate(from);
+    const rTo = getRate(to);
+    if (!rFrom || !rTo) return 0;
+    return (amount / rFrom) * rTo;
+  }
+
+  function fmt(num, code) {
+    if (!Number.isFinite(num)) return "0";
+    if (code === "BTC" || code === "ETH") {
+      return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    }
+    if (code === "KRW" || code === "JPY" || code === "VND" || code === "IDR") {
+      return Math.round(num).toLocaleString("en-US");
+    }
+    const abs = Math.abs(num);
+    if (abs >= 1000) return num.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    if (abs >= 1) return num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return num.toLocaleString("en-US", { maximumFractionDigits: 4 });
+  }
+
+  function formatExprDisplay(raw) {
+    return raw.replace(/\d+(\.\d*)?/g, (m) => {
+      const [intPart, decPart] = m.split(".");
+      const formattedInt = Number(intPart || 0).toLocaleString("en-US");
+      return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
+    }).replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−");
+  }
+
+  function evalExpr(raw) {
+    try {
+      const sanitized = raw.replace(/[^0-9+\-*/.]/g, "");
+      if (!sanitized) return 0;
+      const trimmed = sanitized.replace(/[+\-*/.]+$/, "");
+      if (!trimmed) return 0;
+      // Safe arithmetic parser without eval()
+      const tokens = trimmed.match(/\d+(?:\.\d+)?|[+\-*/]/g);
+      if (!tokens) return 0;
+      let vals = [parseFloat(tokens[0])];
+      let ops = [];
+      for (let i = 1; i < tokens.length; i += 2) {
+        const op = tokens[i];
+        const next = parseFloat(tokens[i + 1] || "0");
+        if (op === "*" || op === "/") {
+          const prev = vals.pop();
+          vals.push(op === "*" ? prev * next : (next === 0 ? NaN : prev / next));
+        } else {
+          ops.push(op);
+          vals.push(next);
+        }
+      }
+      let res = vals[0];
+      for (let i = 0; i < ops.length; i++) {
+        res = ops[i] === "+" ? res + vals[i + 1] : res - vals[i + 1];
+      }
+      return Number.isFinite(res) ? res : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function updateStatus() {
+    const dot = $("statusDot");
+    dot.className = "status-dot";
+    if (fxData.is_fallback) {
+      dot.classList.add("fallback");
+      $("statusText").textContent = "기본 환율 (새로고침 필요)";
+    } else if (!navigator.onLine) {
+      dot.classList.add("offline");
+      $("statusText").textContent = "오프라인 · 저장된 환율 사용 중";
+    } else {
+      const cnt = fxData.count || Object.keys(fxData.rates || {}).length;
+      const d = fxData.updated_utc ? fxData.updated_utc.slice(5, 16) : "최신";
+      $("statusText").textContent = `${cnt}개 통화 · ${d} UTC · 광고 없음`;
+    }
+  }
+
+  function renderMulti() {
+    const val = evalExpr(expr);
+    const hasOp = /[+\-*/]/.test(expr);
+    $("multiExpr").textContent = hasOp ? `${formatExprDisplay(expr)} = ${fmt(val, baseCur)}` : "";
+
+    const box = $("curList");
+    box.innerHTML = "";
+    curList.forEach((code, idx) => {
+      const [flag, name] = getMeta(code);
+      const isBase = code === baseCur;
+      const converted = isBase ? val : convert(val, baseCur, code);
+      const unitRate = convert(1, code, baseCur === code ? (code === "KRW" ? "USD" : "KRW") : baseCur);
+      const unitTarget = baseCur === code ? (code === "KRW" ? "USD" : "KRW") : baseCur;
+      const hasCustom = customRates && customRates[code] > 0;
+
+      const row = document.createElement("div");
+      row.className = `cur-row${isBase ? " active" : ""}`;
+      row.innerHTML = `
+        <div class="cur-flag">${flag}</div>
+        <div class="cur-meta">
+          <div class="cur-code-line">
+            <span class="cur-code">${code}</span>
+            ${hasCustom ? '<span class="badge">직접</span>' : ""}
+          </div>
+          <div class="cur-name">${name}</div>
+        </div>
+        <div class="cur-right">
+          <div class="cur-val">${isBase ? formatExprDisplay(expr) : fmt(converted, code)}</div>
+          <div class="cur-unit">1 ${code} = ${fmt(unitRate, unitTarget)} ${unitTarget}</div>
+        </div>
+      `;
+      row.addEventListener("click", () => {
+        if (isBase) {
+          openPicker("replace", idx);
+        } else {
+          baseCur = code;
+          setStore("fx_base", baseCur);
+          expr = String(Math.round(converted * 100) / 100);
+          justEvaluated = true;
+          render();
+        }
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function renderTravel() {
+    const val = evalExpr(expr);
+    const activeCur = travelSide === "from" ? travelFrom : travelTo;
+    const otherCur = travelSide === "from" ? travelTo : travelFrom;
+    const converted = convert(val, activeCur, otherCur);
+    const hasOp = /[+\-*/]/.test(expr);
+    $("travelExpr").textContent = hasOp ? formatExprDisplay(expr) : "";
+
+    const [ff, fn] = getMeta(travelFrom);
+    const [tf, tn] = getMeta(travelTo);
+    $("travelFromPick").textContent = `${ff} ${travelFrom} ▾`;
+    $("travelFromName").textContent = fn;
+    $("travelToPick").textContent = `${tf} ${travelTo} ▾`;
+    $("travelToName").textContent = tn;
+
+    $("travelFromCard").classList.toggle("active", travelSide === "from");
+    $("travelToCard").classList.toggle("active", travelSide === "to");
+    $("travelFromVal").textContent = travelSide === "from" ? formatExprDisplay(expr) : fmt(converted, travelFrom);
+    $("travelToVal").textContent = travelSide === "to" ? formatExprDisplay(expr) : fmt(converted, travelTo);
+
+    const r = convert(1, travelFrom, travelTo);
+    $("travelRateText").textContent = `1 ${travelFrom} = ${fmt(r, travelTo)} ${travelTo}`;
+
+    const refAmounts = [1, 10, 50, 100, 500, 1000];
+    $("travelRefGrid").innerHTML = refAmounts.map((n) => `
+      <div class="ref-pill">
+        <span>${n.toLocaleString("en-US")} ${travelFrom}</span>
+        <span>${fmt(convert(n, travelFrom, travelTo), travelTo)} ${travelTo}</span>
+      </div>
+    `).join("");
+  }
+
+  function renderTip() {
+    const [flag] = getMeta(tipCur);
+    $("tipCurPick").textContent = `${flag} ${tipCur} ▾`;
+    $("tipPeopleVal").textContent = `${tipPeople}명`;
+    const bill = Math.max(0, parseFloat($("tipBillInput").value) || 0);
+    const tipAmt = bill * (tipPct / 100);
+    const total = bill + tipAmt;
+    const perPerson = total / tipPeople;
+
+    const krwTip = convert(tipAmt, tipCur, "KRW");
+    const krwTotal = convert(total, tipCur, "KRW");
+    const krwPer = convert(perPerson, tipCur, "KRW");
+    const showKrw = tipCur !== "KRW";
+
+    $("tipResults").innerHTML = `
+      <div class="result-row">
+        <span class="lbl">팁 (${tipPct}%)</span>
+        <div style="text-align:right;">
+          <div class="val">${fmt(tipAmt, tipCur)} ${tipCur}</div>
+          ${showKrw ? `<div class="sub">≈ ${fmt(krwTip, "KRW")}원</div>` : ""}
+        </div>
+      </div>
+      <div class="result-row big">
+        <span class="lbl">총 금액</span>
+        <div style="text-align:right;">
+          <div class="val">${fmt(total, tipCur)} ${tipCur}</div>
+          ${showKrw ? `<div class="sub">≈ ${fmt(krwTotal, "KRW")}원</div>` : ""}
+        </div>
+      </div>
+      <div class="result-row">
+        <span class="lbl">1인당 (${tipPeople}명)</span>
+        <div style="text-align:right;">
+          <div class="val">${fmt(perPerson, tipCur)} ${tipCur}</div>
+          ${showKrw ? `<div class="sub">≈ ${fmt(krwPer, "KRW")}원</div>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTabs() {
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === activeTab);
+    });
+    $("viewMulti").classList.toggle("hidden", activeTab !== "multi");
+    $("viewTravel").classList.toggle("hidden", activeTab !== "travel");
+    $("viewTip").classList.toggle("hidden", activeTab !== "tip");
+    $("keypad").classList.toggle("hidden", activeTab === "tip");
+  }
+
+  function render() {
+    updateStatus();
+    renderTabs();
+    if (activeTab === "multi") renderMulti();
+    else if (activeTab === "travel") renderTravel();
+    else renderTip();
+  }
+
+  // Keypad handling
+  $("keypad").addEventListener("click", (e) => {
+    const btn = e.target.closest(".key-btn");
+    if (!btn) return;
+    const k = btn.dataset.k;
+    if (k === "C") {
+      expr = "0";
+      justEvaluated = false;
+    } else if (k === "BS") {
+      expr = expr.length <= 1 ? "0" : expr.slice(0, -1);
+      justEvaluated = false;
+    } else if (k === "=") {
+      const res = evalExpr(expr);
+      expr = String(Math.round(res * 10000) / 10000);
+      justEvaluated = true;
+    } else if (["+", "-", "*", "/"].includes(k)) {
+      justEvaluated = false;
+      if (/[+\-*/]$/.test(expr)) expr = expr.slice(0, -1) + k;
+      else expr += k;
+    } else {
+      if (justEvaluated || expr === "0") {
+        expr = k === "." ? "0." : (k === "00" ? "0" : k);
+        justEvaluated = false;
+      } else {
+        expr += k;
+      }
+    }
+    if (activeTab === "multi") renderMulti();
+    else if (activeTab === "travel") renderTravel();
+  });
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.dataset.tab;
+      setStore("fx_tab", activeTab);
+      render();
+    });
+  });
+
+  // Theme toggle
+  $("themeBtn").addEventListener("click", () => {
+    const isDark = theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    theme = isDark ? "light" : "dark";
+    setStore("fx_theme", theme);
+    applyTheme();
+  });
+
+  // Refresh live rates directly via HTTPS (standalone Android WebView)
+  async function refreshRates(silent = false) {
+    const btn = $("refreshBtn");
+    btn.classList.add("spinning");
+    try {
+      const r1 = await fetch("https://open.er-api.com/v6/latest/USD");
+      if (!r1.ok) throw new Error("fx failed");
+      const d1 = await r1.json();
+      if (d1.result !== "success" || !d1.rates) throw new Error("bad data");
+      const rates = { ...d1.rates };
+      let cryptoOk = false;
+      try {
+        const r2 = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether-gold,kinesis-silver&vs_currencies=usd");
+        if (r2.ok) {
+          const d2 = await r2.json();
+          if (d2.bitcoin?.usd) { rates.BTC = 1 / d2.bitcoin.usd; cryptoOk = true; }
+          if (d2.ethereum?.usd) { rates.ETH = 1 / d2.ethereum.usd; cryptoOk = true; }
+          if (d2["tether-gold"]?.usd) { rates.XAU = 1 / d2["tether-gold"].usd; cryptoOk = true; }
+          if (d2["kinesis-silver"]?.usd) { rates.XAG = 1 / d2["kinesis-silver"].usd; cryptoOk = true; }
+        }
+      } catch {}
+      fxData = {
+        base: "USD",
+        rates,
+        updated_utc: d1.time_last_update_utc || "",
+        source: cryptoOk ? "open.er-api.com + coingecko" : "open.er-api.com",
+        count: Object.keys(rates).length,
+        is_fallback: false
+      };
+      setStore("fx_cache", fxData);
+      if (!silent) toast("최신 환율로 업데이트했어요");
+    } catch {
+      if (!silent) toast("오프라인 상태라 저장된 환율을 사용해요");
+    } finally {
+      btn.classList.remove("spinning");
+      render();
+    }
+  }
+  $("refreshBtn").addEventListener("click", () => refreshRates(false));
+
+  // Travel controls
+  $("travelFromCard").addEventListener("click", (e) => {
+    if (e.target.closest("#travelFromPick")) return;
+    travelSide = "from";
+    renderTravel();
+  });
+  $("travelToCard").addEventListener("click", (e) => {
+    if (e.target.closest("#travelToPick")) return;
+    travelSide = "to";
+    renderTravel();
+  });
+  $("travelFromPick").addEventListener("click", () => openPicker("travelFrom"));
+  $("travelToPick").addEventListener("click", () => openPicker("travelTo"));
+  $("swapTravelBtn").addEventListener("click", () => {
+    [travelFrom, travelTo] = [travelTo, travelFrom];
+    setStore("fx_travel_from", travelFrom);
+    setStore("fx_travel_to", travelTo);
+    renderTravel();
+  });
+
+  // Tip controls
+  $("tipCurPick").addEventListener("click", () => openPicker("tipCur"));
+  $("tipBillInput").addEventListener("input", renderTip);
+  $("tipChips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    tipPct = Number(chip.dataset.tip);
+    $("tipCustomInput").value = "";
+    document.querySelectorAll("#tipChips .chip").forEach((c) => c.classList.toggle("active", c === chip));
+    renderTip();
+  });
+  $("tipCustomInput").addEventListener("input", (e) => {
+    const v = parseFloat(e.target.value);
+    if (!Number.isNaN(v) && v >= 0) {
+      tipPct = v;
+      document.querySelectorAll("#tipChips .chip").forEach((c) => c.classList.remove("active"));
+      renderTip();
+    }
+  });
+  $("tipPeopleMinus").addEventListener("click", () => {
+    if (tipPeople > 1) { tipPeople--; renderTip(); }
+  });
+  $("tipPeoplePlus").addEventListener("click", () => {
+    tipPeople++; renderTip();
+  });
+
+  // Currency Picker Modal
+  function openPicker(mode, idx = -1) {
+    pickerMode = mode;
+    replaceIdx = idx;
+    $("pickerTitle").textContent = mode === "add" ? "통화 추가" : "통화 선택";
+    $("pickerSearch").value = "";
+    renderPickerList("");
+    $("pickerModal").classList.add("open");
+    setTimeout(() => $("pickerSearch").focus(), 60);
+  }
+
+  function renderPickerList(q) {
+    const query = q.trim().toLowerCase();
+    const priority = ["KRW", "USD", "JPY", "CNY", "EUR", "GBP", "HKD", "TWD", "THB", "VND", "SGD", "AUD", "CAD", "CHF", "BTC", "ETH", "XAU", "XAG"];
+    const allCodes = Array.from(new Set([...priority, ...Object.keys(fxData.rates || {})])).filter((c) => getRate(c) > 0);
+    const filtered = allCodes.filter((code) => {
+      if (!query) return true;
+      const [, name] = getMeta(code);
+      return code.toLowerCase().includes(query) || name.toLowerCase().includes(query);
+    });
+
+    const box = $("pickerList");
+    box.innerHTML = "";
+    filtered.slice(0, 80).forEach((code) => {
+      const [flag, name] = getMeta(code);
+      const r = convert(1, code, "KRW");
+      const btn = document.createElement("button");
+      btn.className = "pick-row";
+      btn.innerHTML = `
+        <span class="flag">${flag}</span>
+        <div>
+          <div class="name">${code}</div>
+          <div class="sub">${name}</div>
+        </div>
+        <span class="rate">${code === "KRW" ? "기준" : `${fmt(r, "KRW")}원`}</span>
+      `;
+      btn.addEventListener("click", () => {
+        if (pickerMode === "add") {
+          if (!curList.includes(code)) {
+            curList.push(code);
+            setStore("fx_list", curList);
+          } else {
+            toast(`${code}는 이미 목록에 있어요`);
+          }
+        } else if (pickerMode === "replace" && replaceIdx >= 0) {
+          curList[replaceIdx] = code;
+          if (replaceIdx === 0 || baseCur === curList[replaceIdx]) baseCur = code;
+          setStore("fx_list", curList);
+          setStore("fx_base", baseCur);
+        } else if (pickerMode === "travelFrom") {
+          travelFrom = code;
+          setStore("fx_travel_from", code);
+        } else if (pickerMode === "travelTo") {
+          travelTo = code;
+          setStore("fx_travel_to", code);
+        } else if (pickerMode === "tipCur") {
+          tipCur = code;
+          setStore("fx_tip_cur", code);
+        }
+        $("pickerModal").classList.remove("open");
+        render();
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  $("addCurBtn").addEventListener("click", () => openPicker("add"));
+  $("pickerClose").addEventListener("click", () => $("pickerModal").classList.remove("open"));
+  $("pickerModal").addEventListener("click", (e) => {
+    if (e.target === $("pickerModal")) $("pickerModal").classList.remove("open");
+  });
+  $("pickerSearch").addEventListener("input", (e) => renderPickerList(e.target.value));
+
+  // Custom Rate Modal
+  function openCustomModal() {
+    const codes = Array.from(new Set([...curList, travelFrom, travelTo])).filter((c) => c !== "USD");
+    const box = $("customList");
+    box.innerHTML = codes.map((code) => {
+      const [flag, name] = getMeta(code);
+      const live = fxData.rates && fxData.rates[code] ? fxData.rates[code] : "";
+      const curVal = customRates[code] || "";
+      return `
+        <div class="custom-row">
+          <div>
+            <div style="font-size:14px;font-weight:700;">${flag} ${code}</div>
+            <div style="font-size:11px;color:var(--quiet);">${name} · 실시간 ${live ? Number(live).toFixed(2) : "-"}</div>
+          </div>
+          <input class="custom-input" data-code="${code}" type="number" step="any" inputmode="decimal" placeholder="${live ? Number(live).toFixed(2) : ''}" value="${curVal}">
+        </div>
+      `;
+    }).join("");
+    $("customModal").classList.add("open");
+  }
+
+  $("customRateBtn").addEventListener("click", openCustomModal);
+  $("customClose").addEventListener("click", () => $("customModal").classList.remove("open"));
+  $("customModal").addEventListener("click", (e) => {
+    if (e.target === $("customModal")) $("customModal").classList.remove("open");
+  });
+  $("customResetBtn").addEventListener("click", () => {
+    customRates = {};
+    setStore("fx_custom_rates", customRates);
+    $("customModal").classList.remove("open");
+    toast("모든 환율을 실시간 기본값으로 되돌렸어요");
+    render();
+  });
+  $("customSaveBtn").addEventListener("click", () => {
+    const next = { ...customRates };
+    document.querySelectorAll(".custom-input").forEach((inp) => {
+      const code = inp.dataset.code;
+      const v = parseFloat(inp.value);
+      if (!Number.isNaN(v) && v > 0) next[code] = v;
+      else delete next[code];
+    });
+    customRates = next;
+    setStore("fx_custom_rates", customRates);
+    $("customModal").classList.remove("open");
+    toast("직접 환율을 저장했어요");
+    render();
+  });
+
+  // Update when app comes back to foreground
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) updateStatus();
+  });
+
+  applyTheme();
+  render();
+  refreshRates(true);
+})();
+</script>
+</body>
+</html>
